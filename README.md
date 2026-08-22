@@ -13,6 +13,8 @@ Não abra `control.html` ou `display.html` diretamente. Esses arquivos só funci
 
 O atalho Verso Live inicia o servidor e abre automaticamente o painel (`/control.html`) e o display (`/display.html`).
 
+Download direto da versão mais recente: [VersoLive-latest-Setup.exe](https://github.com/GustavoShneiter/verso-live/releases/latest).
+
 ## Atualização
 
 Altere a versão em `package.json`, gere o instalador e crie uma tag correspondente:

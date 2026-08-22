@@ -16,6 +16,7 @@ Copy-Item (Join-Path $root 'public') $app -Recurse
 Copy-Item (Join-Path $root 'data') $app -Recurse
 Copy-Item (Join-Path $root 'node_modules') $app -Recurse
 Copy-Item (Join-Path $PSScriptRoot 'VersoLive.cmd') $app
+Copy-Item (Join-Path $PSScriptRoot 'VersoLive.vbs') $app
 Copy-Item ((Get-Command node.exe).Source) (Join-Path $app 'node.exe')
 Copy-Item (Join-Path $PSScriptRoot 'install.cmd') $build
 
