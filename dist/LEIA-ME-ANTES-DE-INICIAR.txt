@@ -1,0 +1,7 @@
+VERSO LIVE — COMO INICIAR
+
+1. Não abra arquivos control.html ou display.html diretamente.
+2. Execute o arquivo VersoLive-vX.Y.Z-Setup.exe.
+3. Depois da instalação, abra o atalho Verso Live no desktop.
+
+O atalho inicia o servidor e abre automaticamente o painel de controle e o display.

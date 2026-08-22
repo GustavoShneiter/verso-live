@@ -151,6 +151,10 @@
   </div>
 
   <script>
+    if (location.protocol === "file:") {
+      document.body.innerHTML = '<div style="font-family:Arial,sans-serif;max-width:720px;margin:70px auto;padding:32px;border-radius:16px;background:#172033;color:#fff;line-height:1.6"><h1>Display do Verso Live não foi iniciado</h1><p>Execute o instalador e abra o atalho <strong>Verso Live</strong> no desktop.</p><p>O programa abrirá automaticamente o painel e o display.</p></div>';
+      throw new Error("Verso Live deve ser iniciado pelo servidor");
+    }
     const ws = new WebSocket(`ws://${location.host}`);
     const bg = document.getElementById("bg");
     const overlay = document.getElementById("overlay");

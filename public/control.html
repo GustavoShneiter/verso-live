@@ -203,6 +203,20 @@
     </div>
   </div>
 
-  <script src="/control.js"></script>
+  <script>
+    if (location.protocol === "file:") {
+      document.body.innerHTML = `
+        <div style="font-family:Arial,sans-serif;max-width:720px;margin:70px auto;padding:32px;border-radius:16px;background:#172033;color:#fff;line-height:1.6">
+          <h1>Verso Live não foi iniciado</h1>
+          <p>Esta tela não deve ser aberta diretamente como arquivo HTML.</p>
+          <p>Execute o instalador <strong>VersoLive-v1.1.0-Setup.exe</strong> e depois abra o atalho <strong>Verso Live</strong> no desktop.</p>
+          <p>O atalho inicia o servidor e abre automaticamente o painel e o display.</p>
+        </div>`;
+    } else {
+      const script = document.createElement("script");
+      script.src = "/control.js";
+      document.body.appendChild(script);
+    }
+  </script>
 </body>
 </html>
