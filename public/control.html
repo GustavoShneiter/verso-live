@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Verso Live | IASD Bom Princípio</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="card header-card">
+      <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:12px;">
+        <div>
+          <h2 style="margin:0;">Verso Live • Controle</h2>
+          <div class="small" style="opacity:.85; margin-top:4px;">IASD Bom Princípio</div>
+        </div>
+
+        <div class="small" id="conn" style="text-align:right; opacity:.9;">
+          <span class="status-dot" id="connDot"></span>
+          <span id="connText">Conectando...</span>
+        </div>
+      </div>
+
+      <div class="small" id="status" style="margin-top:10px;"></div>
+    </div>
+
+    <div style="height:14px;"></div>
+
+    <div class="grid">
+      <div class="card">
+        <h3 style="margin:0 0 6px;">Bíblia</h3>
+        <div class="small">Digite uma referência ou use os seletores.</div>
+
+        <div class="row" style="margin-top:12px;">
+          <div>
+            <label>Referência digitada</label>
+            <input id="refInput" placeholder='Ex: "Rm 8:28", "João 3:16", "Romanos 23 8"' autocomplete="off" />
+            <div class="small" style="opacity:.7; margin-top:6px;">
+              Enter aqui já busca e envia.
+            </div>
+          </div>
+        </div>
+
+        <div class="row3" style="margin-top:12px;">
+          <div>
+            <label>Versão</label>
+            <select id="version"></select>
+          </div>
+          <div>
+            <label>Livro</label>
+            <select id="book"></select>
+          </div>
+          <div>
+            <label>Capítulo</label>
+            <select id="chapter"></select>
+          </div>
+        </div>
+
+        <div class="row3" style="margin-top:10px;">
+          <div>
+            <label>Verso</label>
+            <select id="verse"></select>
+          </div>
+          <div style="grid-column: span 2;">
+            <label>Referência (saída)</label>
+            <input id="reference" placeholder="Vai preencher automaticamente ao buscar" />
+          </div>
+        </div>
+
+        <label style="margin-top:12px;">Texto</label>
+        <textarea id="text" placeholder="O texto será preenchido automaticamente ao buscar."></textarea>
+
+        <div class="pills">
+          <button class="btn primary" id="fetchAndLive">🔎⚡ Buscar e Enviar</button>
+          <button class="btn ghost" id="applyTheme">🎨 Aplicar só o tema</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 6px;">Tema</h3>
+        <div class="small">Escolha fundo pela pasta /assets/themes.</div>
+
+        <div class="row" style="margin-top:12px;">
+          <div>
+            <label>Tema da pasta (assets/themes)</label>
+            <select id="themeFile">
+              <option value="">Carregando...</option>
+            </select>
+          </div>
+          <div>
+            <label>Imagem atual (URL)</label>
+            <input id="bgImage" placeholder="/assets/themes/SEU_ARQUIVO.jpg" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <div>
+            <label>Layout</label>
+            <select id="layout">
+              <option value="center">Central</option>
+              <option value="lowerthird">Lower Third</option>
+              <option value="split">Split</option>
+            </select>
+          </div>
+          <div>
+            <label>Transição</label>
+            <select id="transition">
+              <option value="fade">Fade</option>
+              <option value="cut">Cut</option>
+              <option value="slide">Slide</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row3" style="margin-top:10px;">
+          <div>
+            <label>Font Size</label>
+            <input id="fontSize" type="number" min="20" max="260" />
+          </div>
+          <div>
+            <label>Ref Size</label>
+            <input id="referenceSize" type="number" min="10" max="80" />
+          </div>
+          <div>
+            <label>Alinhamento</label>
+            <select id="textAlign">
+              <option value="left">Esquerda</option>
+              <option value="center">Centro</option>
+              <option value="right">Direita</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row3" style="margin-top:10px;">
+          <div>
+            <label>Cor do texto</label>
+            <input id="textColor" type="color" />
+          </div>
+          <div>
+            <label>Stroke</label>
+            <select id="stroke">
+              <option value="true">Sim</option>
+              <option value="false">Não</option>
+            </select>
+          </div>
+          <div>
+            <label>Stroke Width</label>
+            <input id="strokeWidth" type="number" min="0" max="20" />
+          </div>
+        </div>
+
+        <div class="row3" style="margin-top:10px;">
+          <div>
+            <label>Sombra</label>
+            <select id="shadow">
+              <option value="true">Sim</option>
+              <option value="false">Não</option>
+            </select>
+          </div>
+          <div>
+            <label>Mostrar referência</label>
+            <select id="showReference">
+              <option value="true">Sim</option>
+              <option value="false">Não</option>
+            </select>
+          </div>
+          <div></div>
+        </div>
+
+        <hr />
+
+        <div class="row" style="margin-top:10px;">
+          <div>
+            <label>Fundo</label>
+            <select id="bgMode">
+              <option value="image">Imagem</option>
+              <option value="gradient">Gradiente</option>
+              <option value="solid">Cor sólida</option>
+            </select>
+          </div>
+          <div>
+            <label>Overlay Strength</label>
+            <input id="overlayStrength" type="number" step="0.05" min="0" max="1" />
+          </div>
+        </div>
+
+        <div class="row3" style="margin-top:10px;">
+          <div>
+            <label>Cor sólida</label>
+            <input id="bgSolid" type="color" />
+          </div>
+          <div>
+            <label>Gradiente A</label>
+            <input id="bgGradientA" type="color" />
+          </div>
+          <div>
+            <label>Gradiente B</label>
+            <input id="bgGradientB" type="color" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/control.js"></script>
+</body>
+</html>

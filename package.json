@@ -1,0 +1,19 @@
+{
+  "name": "verso-live",
+  "version": "1.1.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js",
+    "build:installer": "powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1",
+    "test": "node --check server.js && node --check public/control.js && node --check public/display.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.2.1",
+    "ws": "^8.19.0"
+  }
+}
