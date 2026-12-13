@@ -7,6 +7,7 @@ const fs = require("fs");
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
+require("./programming")(app);
 
 app.get("/api/themes", (req, res) => {
   try {
@@ -36,31 +37,32 @@ app.use(express.static(path.join(__dirname, "public")));
 // 1) ESTADO AO VIVO (TV)
 // --------------------
 let liveState = {
-  reference: "João 3:16",
-  version: "NVI",
-  text: "Porque Deus amou o mundo de tal maneira...",
+  reference: "",
+  version: "",
+  text: "",
   theme: {
     layout: "center", // center | lowerthird | split
-    bgMode: "gradient", // solid | gradient | image
-    bgSolid: "#0b0f1a",
+    bgMode: "solid", // solid | gradient | image
+    bgSolid: "#14161a",
     bgGradientA: "#0b0f1a",
     bgGradientB: "#1b2a4a",
     bgImage: "",
-    overlayStrength: 0.45,
+    overlayStrength: 0,
     fontFamily: "Inter, system-ui, Arial",
     fontSize: 72,
     lineHeight: 1.12,
     textAlign: "center",
     textColor: "#ffffff",
-    shadow: true,
-    stroke: true,
+    shadow: false,
+    stroke: false,
     strokeWidth: 6,
     strokeColor: "#000000",
     showReference: true,
     referenceSize: 26,
     transition: "fade",
     blackout: false,
-    whiteout: false
+    whiteout: false,
+    hideText: false
   }
 };
 
@@ -82,15 +84,13 @@ wss.on("connection", (ws) => {
       return;
     }
 
-    if (data.type === "SET_LIVE_STATE") {
-      liveState = { ...liveState, ...data.patch };
-      if (data.patch?.theme) {
-        liveState.theme = { ...liveState.theme, ...data.patch.theme };
-      }
+    if (data?.type === "SET_LIVE_STATE" && data.patch && typeof data.patch === "object") {
+      const theme = { ...liveState.theme, ...data.patch.theme };
+      liveState = { ...liveState, ...data.patch, theme };
       broadcast({ type: "LIVE_STATE", liveState });
     }
 
-    if (data.type === "PING") {
+    if (data?.type === "PING") {
       ws.send(JSON.stringify({ type: "PONG", t: Date.now() }));
     }
   });
@@ -144,7 +144,7 @@ function loadAllVersions() {
 loadAllVersions();
 
 function getBible(version) {
-  const v = (version || "").toUpperCase();
+  const v = typeof version === "string" ? version.toUpperCase() : "";
   if (v && bibleVersions[v]) return bibleVersions[v];
   // fallback: se não passou versão ou não existe, pega a primeira disponível
   const first = Object.keys(bibleVersions)[0];
@@ -238,15 +238,13 @@ app.get("/api/bible/passage", (req, res) => {
   const vs = Number(verseStart);
   const ve = verseEnd ? Number(verseEnd) : vs;
 
-  const parts = [];
-  for (let v = vs; v <= ve; v++) {
-    const t = ch[v - 1]; // array começa em 0
-    if (t) parts.push(t);
+  if (!Number.isInteger(vs) || !Number.isInteger(ve) || vs < 1 || ve < vs || ve > ch.length) {
+    return res.json({ ok: false, error: "verse_not_found" });
   }
 
   res.json({
     ok: true,
-    text: parts.join(" "),
+    text: ch.slice(vs - 1, ve).join(" "),
     reference: `${bookDisplayName(book.abbrev)} ${chapter}:${verseStart}${verseEnd ? "-" + verseEnd : ""}`
   });
 });
@@ -254,10 +252,11 @@ app.get("/api/bible/passage", (req, res) => {
 // --------------------
 // 4) START
 // --------------------
-server.listen(3000, "0.0.0.0", () => {
+const port = Number(process.env.VERSO_LIVE_PORT || 3000);
+server.listen(port, "0.0.0.0", () => {
   console.log("Verso Live rodando:");
-  console.log("Controle: http://localhost:3000/control.html");
-  console.log("Display : http://localhost:3000/display.html");
+  console.log(`Controle: http://localhost:${port}/control.html`);
+  console.log(`Display : http://localhost:${port}/display.html`);
 
 
 });

@@ -11,6 +11,7 @@ Remove-Item $build -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $app, $out | Out-Null
 
 Copy-Item (Join-Path $root 'server.js') $app
+Copy-Item (Join-Path $root 'programming.js') $app
 Copy-Item (Join-Path $root 'package.json') $app
 Copy-Item (Join-Path $root 'public') $app -Recurse
 Copy-Item (Join-Path $root 'data') $app -Recurse

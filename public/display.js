@@ -1,137 +1,78 @@
-const ws = new WebSocket(`ws://${location.host}`);
-
-const bg = document.getElementById("bg");
-const overlay = document.getElementById("overlay");
-const hud = document.getElementById("hud");
-
-const center = document.getElementById("center");
-const lower = document.getElementById("lower");
-const split = document.getElementById("split");
-
-const slots = {
-  center: {
-    text: document.getElementById("text_center"),
-    ref: document.getElementById("ref_center")
-  },
-  lowerthird: {
-    text: document.getElementById("text_lower"),
-    ref: document.getElementById("ref_lower")
-  },
-  split: {
-    text: document.getElementById("text_split"),
-    ref: document.getElementById("ref_split"),
-    version: document.getElementById("version_split")
-  }
-};
-
-function showLayout(layout) {
-  center.style.display = "none";
-  lower.style.display = "none";
-  split.style.display = "none";
-
-  if (layout === "lowerthird") lower.style.display = "grid";
-  else if (layout === "split") split.style.display = "grid";
-  else center.style.display = "grid";
-}
-
-function applyBackground(theme) {
-  if (theme.blackout) {
-    bg.style.background = "#000";
-    overlay.style.background = "rgba(0,0,0,0)";
-    return;
-  }
-  if (theme.whiteout) {
-    bg.style.background = "#fff";
-    overlay.style.background = "rgba(0,0,0,0)";
-    return;
-  }
-
-  if (theme.bgMode === "solid") {
-    bg.style.background = theme.bgSolid || "#0b0f1a";
-  } else if (theme.bgMode === "gradient") {
-    bg.style.background = `linear-gradient(135deg, ${theme.bgGradientA}, ${theme.bgGradientB})`;
-  } else if (theme.bgMode === "image" && theme.bgImage) {
-    bg.style.background = `url("${theme.bgImage}") center/cover no-repeat`;
-  }
-
-  const strength = typeof theme.overlayStrength === "number" ? theme.overlayStrength : 0.45;
-  overlay.style.background = `rgba(0,0,0,${strength})`;
-}
-
-function applyTypography(theme) {
-  const targets = document.querySelectorAll(".display-text, .display-ref");
-  targets.forEach((el) => {
-    el.style.fontFamily = theme.fontFamily;
-    el.style.color = theme.textColor || "#fff";
-    el.style.textAlign = theme.textAlign || "center";
-  });
-
-  document.querySelectorAll(".display-text").forEach((el) => {
-    el.style.fontSize = `${theme.fontSize || 72}px`;
-    el.style.lineHeight = theme.lineHeight || 1.12;
-
-    if (theme.shadow) el.style.textShadow = "0 12px 30px rgba(0,0,0,.65)";
-    else el.style.textShadow = "none";
-
-    if (theme.stroke) {
-      el.style.webkitTextStroke = `${theme.strokeWidth || 6}px ${theme.strokeColor || "#000"}`;
-      el.style.paintOrder = "stroke fill";
-    } else {
-      el.style.webkitTextStroke = "0px transparent";
-    }
-  });
-
-  document.querySelectorAll(".display-ref").forEach((el) => {
-    el.style.fontSize = `${theme.referenceSize || 26}px`;
-    el.style.opacity = theme.showReference ? "0.92" : "0";
-    el.style.display = theme.showReference ? "block" : "none";
-    if (theme.shadow) el.style.textShadow = "0 10px 22px rgba(0,0,0,.6)";
-    else el.style.textShadow = "none";
-  });
-}
-
-function animateIn(transition) {
+if (location.protocol !== "file:") {
   const stage = document.getElementById("stage");
-  stage.classList.remove("fade-in", "slide-in");
-  if (transition === "fade") stage.classList.add("fade-in");
-  if (transition === "slide") stage.classList.add("slide-in");
-}
+  const content = document.getElementById("content");
+  const verse = document.getElementById("verse");
+  const reference = document.getElementById("reference");
+  const bg = document.getElementById("bg");
+  const overlay = document.getElementById("overlay");
+  let previous;
+  let animation;
 
-function render(st) {
-  const theme = st.theme || {};
-  const layout = theme.layout || "center";
+  function fit() {
+    if (!previous || content.hidden) return;
+    const scale = Math.min(stage.clientWidth / 1280, stage.clientHeight / 720);
+    const normalSize = (previous.theme.fontSize || 72) * scale;
+    const heightLimit = stage.clientHeight * (previous.theme.layout === "lowerthird" ? .4 : .82);
+    let size = normalSize;
+    reference.style.fontSize = (previous.theme.referenceSize || 26) * scale + "px";
+    verse.style.fontSize = size + "px";
+    while (content.offsetHeight > heightLimit && size > 5) {
+      size *= .88;
+      verse.style.fontSize = size + "px";
+    }
+    verse.style.webkitTextStrokeWidth = previous.theme.stroke ? (previous.theme.strokeWidth ?? 6) * scale + "px" : "0px";
+  }
 
-  showLayout(layout);
-  applyBackground(theme);
-  applyTypography(theme);
-  animateIn(theme.transition || "fade");
+  function render(state) {
+    const t = state.theme || {};
+    const changed = !previous || state.itemId !== previous.itemId || state.text !== previous.text || state.reference !== previous.reference;
+    const masked = t.blackout || t.whiteout;
+    stage.dataset.layout = t.layout || "center";
+    stage.dataset.mask = t.blackout ? "black" : t.whiteout ? "white" : "none";
+    stage.style.color = t.textColor || "#fff";
+    stage.style.fontFamily = t.fontFamily || "system-ui, sans-serif";
+    bg.style.background = t.bgSolid || "#14161a";
+    if (t.bgMode === "gradient") bg.style.backgroundImage = `linear-gradient(180deg, ${t.bgGradientA}, ${t.bgGradientB})`;
+    if (t.bgMode === "image" && t.bgImage) bg.style.backgroundImage = `url(${JSON.stringify(t.bgImage)})`;
+    overlay.style.opacity = t.overlayStrength ?? 0;
+    content.hidden = !!(masked || t.hideText || (!state.text && !state.reference));
+    verse.textContent = state.text || "";
+    reference.textContent = state.reference || "";
+    reference.hidden = !state.reference || t.showReference === false;
+    content.style.textAlign = t.textAlign || (t.layout === "split" ? "left" : "center");
+    verse.style.lineHeight = t.lineHeight || 1.12;
+    verse.style.webkitTextStrokeColor = t.strokeColor || "#000";
+    verse.style.textShadow = t.shadow ? "0 8px 22px #0009" : "none";
+    previous = { ...state, theme: t };
+    fit();
+    if (changed || content.hidden) animation?.cancel();
+    if (changed && !content.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const motion = t.transition === "slide" ? [{ opacity: 0, translate: "0 12px" }, { opacity: 1, translate: "0 0" }] :
+        [{ opacity: 0 }, { opacity: 1 }];
+      if (t.transition === "fade" || t.transition === "slide") animation = content.animate(motion, 220);
+    }
+  }
 
-  // HUD opcional
-  hud.style.display = "none";
-
-  const refText = `${st.reference || ""}${st.version ? " (" + st.version + ")" : ""}`.trim();
-
-  if (layout === "split") {
-    slots.split.text.textContent = st.text || "";
-    slots.split.ref.textContent = st.reference || "";
-    slots.split.version.textContent = st.version ? `Versão: ${st.version}` : "";
-  } else if (layout === "lowerthird") {
-    slots.lowerthird.text.textContent = st.text || "";
-    slots.lowerthird.ref.textContent = refText;
+  new ResizeObserver(fit).observe(stage);
+  const monitor = window.parent !== window && new URLSearchParams(location.search).has("monitor");
+  if (monitor) {
+    window.addEventListener("message", event => {
+      if (event.origin === location.origin && event.source === parent && event.data?.type === "MONITOR_STATE") render(event.data.state);
+    });
   } else {
-    slots.center.text.textContent = st.text || "";
-    slots.center.ref.textContent = refText;
+    function connect() {
+      const socket = new WebSocket(location.origin.replace(/^http/, "ws"));
+      socket.onmessage = event => {
+        const message = JSON.parse(event.data);
+        if (message.type === "LIVE_STATE") render(message.liveState);
+      };
+      socket.onclose = () => setTimeout(connect, 1500);
+    }
+    connect();
+    document.addEventListener("keydown", event => {
+      if (event.key.toLowerCase() !== "f" || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      else document.documentElement.requestFullscreen?.();
+    });
   }
 }
-
-ws.onmessage = (ev) => {
-  const msg = JSON.parse(ev.data);
-  if (msg.type === "LIVE_STATE") render(msg.liveState);
-};
-
-// Atalhos no display (opcional, mas útil no telão)
-document.addEventListener("keydown", (e) => {
-  if (e.key.toLowerCase() === "f") {
-    document.documentElement.requestFullscreen?.();
-  }
-});

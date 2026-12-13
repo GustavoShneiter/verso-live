@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "build:installer": "powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1",
-    "test": "node --check server.js && node --check public/control.js && node --check public/display.js"
+    "test": "node --check server.js && node --check programming.js && node --check public/control.js && node --check public/display.js"
   },
   "keywords": [],
   "author": "",
