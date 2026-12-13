@@ -16,13 +16,12 @@
         Verso Live
       </div>
       <button id="find" class="search">Buscar <kbd>Ctrl K</kbd></button>
-      <nav class="sources" aria-label="Tipos de conteúdo">
-        <button data-source="bible">Bíblia</button>
-        <button data-source="hymns">Hinos</button>
-        <button data-source="music">Músicas</button>
-      </nav>
       <div class="section-head">
-        <h2>Programações</h2><button id="newProgram" class="small" aria-label="Nova programação" title="Nova programação">+</button>
+        <h2>Programações</h2>
+        <div class="actions program-actions">
+          <button id="managePrograms" class="small" aria-label="Gerenciar programações" title="Gerenciar programações">⋯</button>
+          <button id="newProgram" class="small" aria-label="Nova programação" title="Nova programação">+</button>
+        </div>
       </div>
       <select id="programPicker" aria-label="Escolher programação"></select>
       <div class="section-head queue-head">
@@ -33,7 +32,6 @@
     <main>
       <header class="top">
         <h1>Projeção</h1>
-        <div class="actions"><span id="connection" class="muted">Conectando…</span><button id="look">Aparência</button><a id="openDisplay" href="/display.html" target="verso-display">Abrir telão ↗</a></div>
       </header>
       <section class="monitor" aria-label="Monitor de projeção">
         <div class="monitor-inner">
@@ -53,9 +51,15 @@
             <div class="dock" aria-label="Comandos de projeção">
               <button id="previous" aria-label="Preparar anterior" title="Preparar anterior (←)">‹</button>
               <button id="next" aria-label="Preparar seguinte" title="Preparar seguinte (→)">›</button>
+              <button id="look" class="icon-button" aria-label="Aparência" title="Aparência">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6"/></svg>
+              </button>
               <button id="hideText" aria-pressed="false">Ocultar texto</button>
               <button id="blackout" aria-pressed="false">Tela preta</button>
               <button id="take" class="primary" title="Colocar no ar (Ctrl+Enter)">Colocar no ar</button>
+              <a id="openDisplay" class="icon-button" href="/display.html" target="verso-display" aria-label="Abrir telão" title="Abrir telão">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+              </a>
             </div>
           </div>
           <div id="audioControls" class="audio-controls" hidden>
@@ -78,10 +82,56 @@
       <div class="actions end"><button type="button" data-close>Cancelar</button><button class="primary">Criar programação</button></div>
     </form>
   </dialog>
+  <dialog id="programManager" aria-labelledby="managerTitle">
+    <header class="dialog-head"><h2 id="managerTitle">Programações</h2><button data-close aria-label="Fechar lista">×</button></header>
+    <div id="programList"></div>
+  </dialog>
+  <dialog id="programEditor" aria-labelledby="editorTitle">
+    <header class="dialog-head"><h2 id="editorTitle">Editar programação</h2><button data-close aria-label="Fechar editor">×</button></header>
+    <p data-error role="alert"></p>
+    <form id="programDetails">
+      <div class="fields">
+        <label>Nome<input id="editProgramName" required maxlength="55"></label>
+        <label>Horário<input id="programTime" type="time"></label>
+      </div>
+      <label>Anotação da programação<textarea id="programNote" rows="2" maxlength="2000"></textarea></label>
+      <button class="primary">Salvar programação</button>
+    </form>
+    <section class="editor-queue" aria-labelledby="editorQueueTitle">
+      <div class="dialog-head">
+        <h3 id="editorQueueTitle">Roteiro do culto</h3>
+        <div class="actions"><button id="addContent">Adicionar conteúdo</button><button id="addSchedule">Adicionar horário</button></div>
+      </div>
+      <div id="editorQueue"></div>
+    </section>
+    <div class="actions end"><button id="deleteProgram" class="danger">Remover programação</button><button data-close>Concluir</button></div>
+  </dialog>
+  <dialog id="itemEditor" aria-labelledby="itemEditorTitle">
+    <form id="itemDetails">
+      <header class="dialog-head"><h2 id="itemEditorTitle">Editar item</h2><button type="button" data-close aria-label="Fechar item">×</button></header>
+      <p data-error role="alert"></p>
+      <label>Título<input id="itemTitle" maxlength="200" required></label>
+      <div id="itemTextFields" hidden>
+        <label>Referência<input id="itemReference" maxlength="200"></label>
+        <label>Texto<textarea id="itemText" rows="4"></textarea></label>
+      </div>
+      <label>Horário<input id="itemTime" type="time"></label>
+      <label>Anotação<textarea id="itemNote" rows="3" maxlength="2000"></textarea></label>
+      <div class="actions end"><button type="button" data-close>Cancelar</button><button id="saveItem" class="primary">Salvar item</button></div>
+    </form>
+  </dialog>
+  <dialog id="deleteDialog" aria-labelledby="deleteTitle">
+    <form id="confirmDelete">
+      <h2 id="deleteTitle">Remover programação?</h2>
+      <p id="deleteDescription"></p>
+      <p data-error role="alert"></p>
+      <div class="actions end"><button type="button" data-close autofocus>Cancelar</button><button class="danger">Remover programação</button></div>
+    </form>
+  </dialog>
   <dialog id="library" aria-labelledby="libraryTitle">
     <header class="dialog-head"><h2 id="libraryTitle">Buscar</h2><button type="button" data-close aria-label="Fechar biblioteca">×</button></header>
     <nav class="tabs library-tabs" aria-label="Fontes da biblioteca">
-      <button data-source="bible">Bíblia</button><button data-source="hymns">Hinos</button><button data-source="music">Músicas</button>
+      <button data-source="bible">Bíblia</button><button data-source="music">Músicas</button>
     </nav>
     <p data-error role="alert"></p>
     <section id="bibleSource">
@@ -98,10 +148,11 @@
       </form>
       <div id="bibleResults"></div>
     </section>
-    <section id="hymnsSource" hidden>
+    <section id="musicSource" hidden>
+      <h3>Letra por partes</h3>
       <form id="hymnForm">
         <div class="fields">
-          <label>Nome do hino<input id="hymnName" required maxlength="130"></label>
+          <label>Nome da música<input id="hymnName" required maxlength="130"></label>
           <label>Parte<input id="hymnPart" required maxlength="60" placeholder="Estrofe 1 ou Refrão"></label>
         </div>
         <label for="lyrics">Letra da parte</label>
@@ -109,8 +160,7 @@
         <button class="primary">Salvar parte</button>
       </form>
       <div id="hymnResults"></div>
-    </section>
-    <section id="musicSource" hidden>
+      <h3 class="audio-heading">Faixa de áudio</h3>
       <form id="musicForm">
         <label for="mp3">Arquivo MP3</label>
         <input id="mp3" type="file" accept=".mp3,audio/mpeg" required>

@@ -9,12 +9,17 @@ function startControl() {
   let editing = false;
   let saving = false;
   let librarySource;
+  let editorId;
+  let itemDraft;
   let model = { activeId: "", programs: [], hymns: [] };
   let playing;
   const player = el("player");
   const viewer = el("viewer");
   const active = () => model.programs.find(p => p.id === model.activeId);
   const items = () => active()?.items || [];
+  const programById = id => model.programs.find(program => program.id === id);
+  const targetProgram = () => el("programEditor").open ? programById(editorId) : active();
+  const projectable = item => item?.kind === "bible" || item?.kind === "hymn";
   const setStatus = message => { el("status").textContent = message; };
 
   async function request(url, options) {
@@ -28,7 +33,7 @@ function startControl() {
   const jget = request;
 
   async function run(action) {
-    const dialog = document.querySelector("dialog[open]");
+    const dialog = document.activeElement?.closest("dialog[open]") || document.querySelector("dialog[open]");
     const error = dialog?.querySelector("[data-error]");
     if (error) error.textContent = "";
     try {
@@ -45,7 +50,7 @@ function startControl() {
     saving = true;
     try {
       const draft = structuredClone(model);
-      change(draft, draft.programs.find(p => p.id === draft.activeId));
+      change(draft);
       model = await request("/api/programming", {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(draft)
       });
@@ -60,8 +65,8 @@ function startControl() {
     socket.send(JSON.stringify({ type: "SET_LIVE_STATE", patch }));
   }
 
-  socket.onopen = () => { el("connection").textContent = "Conectado"; draw(); };
-  socket.onclose = () => { el("connection").textContent = "Desconectado"; draw(); };
+  socket.onopen = draw;
+  socket.onclose = () => { setStatus("Conexão com o telão perdida. Recarregue o painel."); draw(); };
   socket.onmessage = event => {
     const message = JSON.parse(event.data);
     if (message.type !== "LIVE_STATE") return;
@@ -261,19 +266,19 @@ function startControl() {
     const isLive = mode === "live";
     const item = isLive ? live : preview;
     const placeholder = el("monitorPlaceholder");
-    placeholder.hidden = !!item && (isLive || item.kind !== "audio");
-    placeholder.textContent = item?.kind === "audio" ? "Faixa de áudio" : "Nenhum item preparado";
+    placeholder.hidden = !!item && (isLive || projectable(item));
+    placeholder.textContent = ({ audio: "Faixa de áudio", schedule: "Horário do roteiro" })[item?.kind] || "Nenhum item preparado";
     const state = isLive ? live : { ...preview, theme: themePatch().theme };
     if (state) viewer.contentWindow?.postMessage({ type: "MONITOR_STATE", state }, location.origin);
     el("liveTab").setAttribute("aria-pressed", isLive);
     el("previewTab").setAttribute("aria-pressed", !isLive);
     el("monitorLabel").textContent = (isLive && live?.theme.blackout && "Tela preta") ||
       (isLive && live?.theme.hideText && "Texto oculto") || item?.title || item?.reference || (isLive ? "Sem conteúdo no ar" : "");
-    el("preparedLabel").textContent = preview ? "Preparado: " + preview.title : "Nenhum item preparado";
+    el("preparedLabel").textContent = preview ? "Preparado: " + [preview.time, preview.title].filter(Boolean).join(" · ") : "Nenhum item preparado";
     el("hideText").setAttribute("aria-pressed", !!live?.theme.hideText);
     el("blackout").setAttribute("aria-pressed", !!live?.theme.blackout);
     const connected = !!live && socket.readyState === WebSocket.OPEN;
-    el("take").disabled = !connected || !preview || preview.kind === "audio";
+    el("take").disabled = !connected || !projectable(preview);
     el("hideText").disabled = el("blackout").disabled = !connected;
     const track = preview?.kind === "audio" ? preview : null;
     el("audioControls").hidden = !track && !playing;
@@ -295,29 +300,44 @@ function startControl() {
     el("editQueue").disabled = !items().length;
     el("editQueue").textContent = editing ? "Concluir" : "Editar";
     el("editQueue").setAttribute("aria-pressed", editing);
-    const queue = el("queue");
+    renderQueue(el("queue"), active(), editing);
+    if (el("programEditor").open) renderQueue(el("editorQueue"), programById(editorId), true);
+  }
+
+  function renderQueue(queue, program, canEdit) {
+    const list = program?.items || [];
+    const inEditor = queue.id === "editorQueue";
     const focus = queue.contains(document.activeElement) ? document.activeElement.getAttribute("aria-label") : null;
     queue.replaceChildren();
-    if (!items().length) {
-      queue.textContent = active() ? "Roteiro vazio. Adicione itens pela biblioteca." : "Crie uma programação para montar o roteiro.";
+    if (!list.length) {
+      queue.textContent = program ? "Roteiro vazio." : "Crie uma programação para montar o roteiro.";
     }
-    for (const [index, item] of items().entries()) {
+    for (const [index, item] of list.entries()) {
       const row = document.createElement("div");
       row.className = "queue-row";
-      const entry = button(item.title, () => prepare(item), "Preparar " + item.title);
+      const entry = inEditor
+        ? button(item.title, () => openItemEditor(item, program.id, true), "Editar " + item.title)
+        : button(item.title, () => prepare(item), "Preparar " + item.title);
       entry.className = "entry";
-      entry.setAttribute("aria-pressed", preview?.id === item.id);
+      if (!inEditor) entry.setAttribute("aria-pressed", preview?.id === item.id);
       const kind = document.createElement("small");
-      kind.textContent = (live?.itemId === item.id ? "No ar · " : "") +
-        ({ bible: item.version, hymn: "Hino", audio: "MP3" }[item.kind] || "");
+      kind.textContent = [live?.itemId === item.id && "No ar", item.time,
+        ({ bible: item.version, hymn: "Letra", audio: "MP3", schedule: "Horário" })[item.kind]].filter(Boolean).join(" · ");
       entry.append(kind);
+      if (item.note) {
+        const note = document.createElement("small");
+        note.className = "item-note";
+        note.textContent = item.note;
+        entry.append(note);
+      }
       row.append(entry);
-      if (editing) {
+      if (canEdit) {
         const tools = document.createElement("div");
         tools.className = "edit-tools";
+        if (!inEditor) tools.append(button("Editar", () => openItemEditor(item, program.id, true), "Editar " + item.title));
         for (const [operation, label, name] of [["up", "↑", "Subir"], ["down", "↓", "Descer"], ["repeat", "+", "Repetir"], ["remove", "×", "Remover"]]) {
-          const act = button(label, () => run(() => editItem(index, operation)), name + " " + item.title);
-          act.disabled = saving || (operation === "up" && index === 0) || (operation === "down" && index === items().length - 1);
+          const act = button(label, () => run(() => editItem(program.id, item.id, operation)), name + " " + item.title);
+          act.disabled = saving || (operation === "up" && index === 0) || (operation === "down" && index === list.length - 1);
           tools.append(act);
         }
         row.append(tools);
@@ -360,10 +380,11 @@ function startControl() {
     drawMonitor();
   }
 
-  async function editItem(index, operation) {
-    const selected = items()[index];
-    await save((draft, program) => {
-      const list = program.items;
+  async function editItem(programId, itemId, operation) {
+    await save(draft => {
+      const list = draft.programs.find(program => program.id === programId).items;
+      const index = list.findIndex(item => item.id === itemId);
+      const selected = list[index];
       if (operation === "repeat") list.splice(index + 1, 0, { ...selected, id: crypto.randomUUID() });
       if (operation === "remove") list.splice(index, 1);
       if (operation === "up" || operation === "down") {
@@ -371,16 +392,66 @@ function startControl() {
         list.splice(destination, 0, ...list.splice(index, 1));
       }
     });
-    if (operation === "remove" && preview?.id === selected.id) prepare(items()[index] || items().at(-1));
+    if (operation === "remove" && preview?.id === itemId) prepare(items()[0]);
   }
 
-  async function addItem(item) {
-    if (!active()) throw new Error("Crie uma programação para adicionar itens ao roteiro.");
-    const entry = { ...item, id: crypto.randomUUID() };
-    await save((draft, program) => program.items.push(entry));
-    el("library").close();
-    prepare(entry);
+  function openItemEditor(item, programId, existing = false, audioFile = null) {
+    itemDraft = { item, programId, existing, audioFile };
+    el("itemEditorTitle").textContent = existing ? "Editar item" : item.kind === "schedule" ? "Adicionar horário" : "Adicionar ao roteiro";
+    el("saveItem").textContent = existing ? "Salvar item" : "Adicionar ao roteiro";
+    el("itemTitle").value = item.title;
+    el("itemTime").value = item.time || "";
+    el("itemNote").value = item.note || "";
+    el("itemTextFields").hidden = !projectable(item);
+    el("itemReference").value = item.reference || "";
+    el("itemText").value = item.text || "";
+    clearError("itemEditor");
+    el("itemEditor").showModal();
   }
+
+  const clearError = id => { el(id).querySelector("[data-error]").textContent = ""; };
+
+  el("itemDetails").onsubmit = event => {
+    event.preventDefault();
+    run(async () => {
+      const { item, programId, existing, audioFile } = itemDraft;
+      const entry = {
+        ...item, id: item.id || crypto.randomUUID(),
+        title: el("itemTitle").value.trim(),
+        time: el("itemTime").value,
+        note: el("itemNote").value.trim()
+      };
+      if (!entry.title) throw new Error("Digite o título do item.");
+      if (projectable(item)) {
+        entry.reference = el("itemReference").value.trim();
+        entry.text = el("itemText").value.trim();
+        if (!entry.text) throw new Error("Digite o texto para projeção.");
+      }
+      el("saveItem").disabled = true;
+      try {
+        if (audioFile && !item.audioId) {
+          const audio = await request("/api/audio", {
+            method: "POST", headers: { "Content-Type": "audio/mpeg" }, body: audioFile
+          });
+          item.audioId = audio.id;
+        }
+        if (item.audioId) entry.audioId = item.audioId;
+        await save(draft => {
+          const list = draft.programs.find(program => program.id === programId).items;
+          if (existing) list[list.findIndex(row => row.id === item.id)] = entry;
+          else list.push(entry);
+        });
+        el("itemEditor").close();
+        if (el("library").open) el("library").close();
+        if (audioFile) el("musicForm").reset();
+        if (model.activeId === programId && (preview?.id === entry.id || (!existing && !el("programEditor").open))) {
+          prepare(entry);
+        }
+      } finally {
+        el("saveItem").disabled = false;
+      }
+    });
+  };
 
   function selectProgram() {
     editing = false;
@@ -391,12 +462,13 @@ function startControl() {
     librarySource = source;
     const dialog = el("library");
     dialog.querySelector("[data-error]").textContent = "";
-    for (const kind of ["bible", "hymns", "music"]) el(kind + "Source").hidden = source !== kind;
+    for (const kind of ["bible", "music"]) el(kind + "Source").hidden = source !== kind;
     dialog.querySelectorAll("[data-source]").forEach(b => b.setAttribute("aria-pressed", b.dataset.source === source));
-    el("libraryTitle").textContent = title || { bible: "Bíblia", hymns: "Hinos", music: "Músicas" }[source];
-    if (source === "hymns") drawHymns();
+    el("libraryTitle").textContent = title || { bible: "Bíblia", music: "Músicas" }[source];
+    if (source === "music") drawHymns();
+    if (source === "bible") el("bibleResults").replaceChildren();
     if (!dialog.open) dialog.showModal();
-    el({ bible: "refInput", hymns: "hymnName", music: "mp3" }[source]).focus();
+    el(source === "bible" ? "refInput" : "hymnName").focus();
   }
 
   function resultRow(item) {
@@ -408,10 +480,12 @@ function startControl() {
     text.textContent = item.text;
     const actions = document.createElement("div");
     actions.className = "actions";
-    const add = button("Adicionar ao roteiro", () => run(() => addItem(item)));
-    add.disabled = !active();
-    if (!active()) add.title = "Crie uma programação para adicionar itens";
-    actions.append(button("Preparar", () => { el("library").close(); prepare(item); }), add);
+    const program = targetProgram();
+    const add = button("Adicionar ao roteiro", () => openItemEditor(item, program.id));
+    add.disabled = !program;
+    if (!program) add.title = "Crie uma programação para adicionar itens";
+    if (!el("programEditor").open) actions.append(button("Preparar", () => { el("library").close(); prepare(item); }));
+    actions.append(add);
     row.append(title, text, actions);
     return row;
   }
@@ -433,7 +507,7 @@ function startControl() {
       const reference = el("hymnName").value.trim();
       const part = el("hymnPart").value.trim();
       const text = el("lyrics").value.trim();
-      if (!reference || !part || !text) throw new Error("Preencha o nome, a parte e a letra do hino.");
+      if (!reference || !part || !text) throw new Error("Preencha o nome, a parte e a letra da música.");
       const item = { kind: "hymn", title: reference + " · " + part, reference, text };
       await save(draft => {
         const index = draft.hymns.findIndex(h => norm(h.title) === norm(item.title));
@@ -447,23 +521,12 @@ function startControl() {
 
   el("musicForm").onsubmit = event => {
     event.preventDefault();
-    run(async () => {
-      if (!active()) throw new Error("Crie uma programação para adicionar faixas.");
+    run(() => {
+      const program = targetProgram();
+      if (!program) throw new Error("Crie uma programação para adicionar faixas.");
       const file = el("mp3").files[0];
       if (!file || !/\.mp3$/i.test(file.name)) throw new Error("Selecione um arquivo MP3.");
-      const submit = event.submitter;
-      submit.disabled = true;
-      el("programPicker").disabled = true;
-      try {
-        const audio = await request("/api/audio", {
-          method: "POST", headers: { "Content-Type": "audio/mpeg" }, body: file
-        });
-        await addItem({ kind: "audio", title: file.name.replace(/\.mp3$/i, ""), audioId: audio.id });
-        el("musicForm").reset();
-      } finally {
-        submit.disabled = false;
-        draw();
-      }
+      openItemEditor({ kind: "audio", title: file.name.replace(/\.mp3$/i, "").slice(0, 200) }, program.id, false, file);
     });
   };
 
@@ -513,6 +576,69 @@ function startControl() {
       });
       el("programDialog").close();
       selectProgram();
+      openProgramEditor(model.activeId);
+    });
+  };
+
+  function openProgramEditor(id) {
+    const program = programById(id);
+    if (!program) return;
+    editorId = id;
+    el("editProgramName").value = program.name;
+    el("programTime").value = program.time || "";
+    el("programNote").value = program.note || "";
+    clearError("programEditor");
+    renderQueue(el("editorQueue"), program, true);
+    if (el("programManager").open) el("programManager").close();
+    el("programEditor").showModal();
+  }
+
+  el("managePrograms").onclick = () => {
+    const list = el("programList");
+    list.replaceChildren(...model.programs.map(program => {
+      const entry = button([program.time, program.name].filter(Boolean).join(" · "),
+        () => openProgramEditor(program.id), "Editar " + program.name);
+      entry.className = "entry";
+      return entry;
+    }));
+    if (!model.programs.length) list.textContent = "Nenhuma programação.";
+    el("programManager").showModal();
+  };
+  el("addContent").onclick = () => openLibrary("bible", "Adicionar conteúdo");
+  el("addSchedule").onclick = () => openItemEditor({ kind: "schedule", title: "" }, editorId);
+  el("programDetails").onsubmit = event => {
+    event.preventDefault();
+    run(async () => {
+      const name = el("editProgramName").value.trim();
+      if (!name) throw new Error("Digite o nome da programação.");
+      await save(draft => {
+        const program = draft.programs.find(entry => entry.id === editorId);
+        program.name = name;
+        program.time = el("programTime").value;
+        program.note = el("programNote").value.trim();
+      });
+      el("editorTitle").textContent = "Programação salva";
+    });
+  };
+  el("programDetails").oninput = () => { el("editorTitle").textContent = "Editar programação"; };
+  el("programEditor").onclose = () => { el("editorTitle").textContent = "Editar programação"; };
+  el("deleteProgram").onclick = () => {
+    el("deleteDescription").textContent = "O roteiro de “" + programById(editorId).name + "” será removido.";
+    clearError("deleteDialog");
+    el("deleteDialog").showModal();
+  };
+  el("confirmDelete").onsubmit = event => {
+    event.preventDefault();
+    run(async () => {
+      const deletingActive = model.activeId === editorId;
+      await save(draft => {
+        draft.programs = draft.programs.filter(program => program.id !== editorId);
+        if (deletingActive) draft.activeId = draft.programs[0]?.id || "";
+      });
+      el("deleteDialog").close();
+      el("programEditor").close();
+      if (deletingActive) selectProgram();
+      el("managePrograms").click();
     });
   };
   el("programPicker").onchange = event => {

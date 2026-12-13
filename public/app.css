@@ -12,14 +12,14 @@
 body { margin: 0; }
 [hidden] { display: none !important; }
 button, input, select, textarea { font: inherit; color: inherit; }
-button, .top a {
+button {
   border: 0;
   border-radius: 7px;
   padding: 7px 11px;
   background: #ebecf0;
   cursor: pointer;
 }
-button:hover:not(:disabled), .top a:hover { filter: brightness(.96); }
+button:hover:not(:disabled), .icon-button:hover { filter: brightness(.96); }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
@@ -45,12 +45,12 @@ h1, .dialog-head h2, #programTitle { font-size: 16px; font-weight: 650; }
 .mark { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 8px; background: #e2edff; color: var(--blue); }
 .mark svg { width: 17px; height: 17px; }
 .search { width: 100%; display: flex; justify-content: space-between; align-items: center; text-align: left; }
-.sources { display: grid; margin-top: 10px; }
-.sources button, .entry, #editQueue { background: transparent; text-align: left; }
-.sources button:hover, .entry:hover { background: #e9eaef; }
+.entry, #editQueue { background: transparent; text-align: left; }
+.entry:hover { background: #e9eaef; }
 .section-head { display: flex; align-items: center; justify-content: space-between; margin: 21px 2px 6px; }
 .section-head h2 { color: var(--muted); font-size: 12px; font-weight: 650; }
 .section-head .small { width: 27px; height: 27px; padding: 0; font-size: 19px; line-height: 1; }
+.program-actions { gap: 4px; }
 .queue-head { margin-top: 10px; }
 #editQueue { padding: 4px 6px; color: var(--blue); font-size: 12px; }
 #queue { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
@@ -61,7 +61,6 @@ h1, .dialog-head h2, #programTitle { font-size: 16px; font-weight: 650; }
 .edit-tools button { padding: 1px 8px; }
 main { min-width: 0; display: flex; flex-direction: column; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px clamp(15px, 3vw, 44px); }
-.top a { text-decoration: none; color: inherit; font-weight: 650; }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .end { justify-content: flex-end; margin-top: 12px; }
 .monitor { display: grid; place-items: center; flex: 1; background: var(--workbench); padding: 18px clamp(14px, 3vw, 44px); }
@@ -92,6 +91,17 @@ main { min-width: 0; display: flex; flex-direction: column; }
 .dock button { background: transparent; border-radius: 15px; font-weight: 600; }
 .dock .primary { background: var(--blue); }
 .dock [aria-pressed="true"] { background: #282a32; color: white; }
+.dock .icon-button {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  padding: 0;
+  border-radius: 50%;
+  color: #383e49;
+}
+.icon-button:hover { background: #e1e5ed; }
+.icon-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 #previous, #next { font-size: 20px; line-height: 1; }
 .shortcuts, #status { margin-top: 6px; }
 #status:empty, [data-error]:empty { display: none; }
@@ -112,10 +122,19 @@ dialog input, dialog select, dialog textarea { margin: 4px 0 9px; }
 .result { padding: 12px 0 3px; }
 .result p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 8px; }
 #musicSource p { margin-bottom: 8px; }
+h3 { margin: 0 0 8px; font-size: 13px; font-weight: 650; }
+.audio-heading { margin-top: 18px; }
+#programEditor { width: min(640px, calc(100% - 24px)); }
+#programList, #editorQueue { display: grid; gap: 4px; }
+.editor-queue { margin-top: 22px; }
+.editor-queue .dialog-head { flex-wrap: wrap; gap: 8px; }
+.editor-queue h3 { margin: 0; }
+.item-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.danger { color: #92271d; background: #f8e9e6; }
+#deleteDescription { margin-top: 8px; }
 @media (max-width: 760px) {
   .workspace { grid-template-columns: 1fr; }
   .sidebar, .top { padding: 12px 14px; }
-  .sources { display: flex; flex-wrap: wrap; }
   .section-head { margin-top: 9px; }
   #queue { max-height: 170px; overflow: auto; }
   .monitor-inner { width: 100%; }
