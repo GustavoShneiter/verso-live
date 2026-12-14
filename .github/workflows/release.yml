@@ -18,7 +18,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
+          architecture: x64
           cache: npm
 
       - name: Install dependencies
@@ -26,6 +27,20 @@ jobs:
 
       - name: Validate
         run: npm test
+
+      - name: Prepare Windows installer compiler
+        shell: pwsh
+        run: |
+          $setup = Join-Path $env:RUNNER_TEMP 'inno-setup-6.7.3.exe'
+          $compilerDir = Join-Path $env:RUNNER_TEMP 'inno-setup-6.7.3'
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe' -OutFile $setup
+          if ((Get-FileHash $setup).Hash -ne '9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732') {
+            throw 'Inno Setup checksum mismatch'
+          }
+          $process = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/NOICONS',('/DIR="' + $compilerDir + '"') -Wait -PassThru
+          $compiler = Join-Path $compilerDir 'ISCC.exe'
+          if ($process.ExitCode -ne 0 -or -not (Test-Path $compiler)) { throw 'Inno Setup installation failed' }
+          "VERSO_ISCC=$compiler" >> $env:GITHUB_ENV
 
       - name: Build installer
         run: npm run build:installer
@@ -35,3 +50,5 @@ jobs:
         with:
           files: dist/VersoLive-${{ github.ref_name }}-Setup.exe
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true

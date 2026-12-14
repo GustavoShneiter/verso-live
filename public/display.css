@@ -1,0 +1,14 @@
+html, body { height: 100%; margin: 0; }
+body { background: #14161a; color: white; font-family: system-ui, sans-serif; overflow: hidden; }
+.stage { display: grid; place-items: center; position: relative; isolation: isolate; width: 100%; height: 100%; }
+#bg, #overlay { position: absolute; inset: 0; z-index: -1; }
+#bg { background-size: cover !important; background-position: center !important; }
+#overlay { background: black; }
+#content { width: 86%; text-align: center; }
+#verse { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 5.6vw; font-weight: 600; paint-order: stroke fill; }
+#reference { margin-top: 2vmin; overflow-wrap: anywhere; }
+.stage[data-layout="lowerthird"] #content { align-self: end; margin-bottom: 8vh; }
+.stage[data-layout="split"] #content { justify-self: start; margin-left: 7vw; width: 54%; }
+.stage[data-mask="black"] { background: black; }
+.stage[data-mask="white"] { background: white; }
+.stage:not([data-mask="none"]) #bg, .stage:not([data-mask="none"]) #overlay { visibility: hidden; }
